@@ -42,13 +42,13 @@ const config: Config = {
         },
       },
       fontFamily: {
-        display: ['Syne', 'system-ui', 'sans-serif'],
-        body: ['Manrope', 'system-ui', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+        display: ['"Ysabeau Office"', '"Google Sans"', 'system-ui', 'sans-serif'],
+        body: ['"Open Sans"', '"PT Sans"', 'system-ui', 'sans-serif'],
+        mono: ['"SN Pro"', '"PT Sans"', 'ui-monospace', 'monospace'],
       },
       borderRadius: {
-        card: '2rem',
-        soft: '1.25rem',
+        card: '2.5rem',
+        soft: '1.5rem',
         pill: '999px',
       },
       boxShadow: {

@@ -7,7 +7,6 @@ import {
   maxCategoryValue,
   uid,
   type Category,
-  type CategoryType,
 } from '../types'
 
 interface CategoryListProps {
@@ -65,7 +64,7 @@ function ShareRing({
         textAnchor="middle"
         dominantBaseline="middle"
         fill={ring}
-        style={{ fontSize: 9, fontFamily: 'IBM Plex Mono, monospace', fontWeight: 600 }}
+        style={{ fontSize: 9, fontFamily: 'SN Pro, PT Sans, monospace', fontWeight: 600 }}
       >
         {Math.round(share)}%
       </text>
@@ -92,24 +91,23 @@ export function CategoryList({
     const current = categories.find((c) => c.id === id)
     if (!current) return
 
-    // Always allow rename / remove-style edits; value & type are capped.
+    // Always allow rename / remove-style edits; values are capped as fixed amounts.
     if (patch.name !== undefined && Object.keys(patch).length === 1) {
       onChange(categories.map((c) => (c.id === id ? { ...c, ...patch } : c)))
       return
     }
 
-    const nextType = patch.type ?? current.type
     const requested =
       patch.value !== undefined ? patch.value : current.value
 
     const capped = Math.min(
       Math.max(0, requested),
-      maxCategoryValue(categories, salary, id, nextType, budgetCeiling),
+      maxCategoryValue(categories, salary, id, 'fixed', budgetCeiling),
     )
 
-    // If already over budget, only allow decreases (or type change that reduces).
+    // If already over budget, only allow decreases.
     if (locked) {
-      const nextCat = { ...current, type: nextType, value: capped }
+      const nextCat = { ...current, type: 'fixed' as const, value: capped }
       const nextAmount = categoryAmount(nextCat, salary)
       const currentAmount = categoryAmount(current, salary)
       if (nextAmount > currentAmount) return
@@ -117,23 +115,13 @@ export function CategoryList({
 
     onChange(
       categories.map((c) =>
-        c.id === id ? { ...c, ...patch, type: nextType, value: capped } : c,
+        c.id === id ? { ...c, ...patch, type: 'fixed', value: capped } : c,
       ),
     )
   }
 
   function remove(id: string) {
     onChange(categories.filter((c) => c.id !== id))
-  }
-
-  function setType(id: string, type: CategoryType) {
-    if (locked) {
-      const current = categories.find((c) => c.id === id)
-      if (!current) return
-      const trial = { ...current, type }
-      if (categoryAmount(trial, salary) > categoryAmount(current, salary)) return
-    }
-    update(id, { type })
   }
 
   if (categories.length === 0) {
@@ -206,7 +194,7 @@ export function CategoryList({
             categories,
             salary,
             cat.id,
-            cat.type,
+            'fixed',
             budgetCeiling,
           )
           const tone = CARD_TONES[i % CARD_TONES.length]
@@ -228,7 +216,7 @@ export function CategoryList({
               style={{
                 backgroundColor: tone.bg,
                 borderColor: locked ? 'rgba(176, 74, 90, 0.35)' : tone.border,
-                borderRadius: '1.35rem',
+                borderRadius: '1.85rem 2.25rem 1.95rem 2.35rem',
               }}
             >
               <div
@@ -239,73 +227,61 @@ export function CategoryList({
               />
 
               <div className="relative flex items-start justify-between gap-2">
-                <input
-                  className="field-ghost min-w-0 flex-1 font-display text-sm sm:text-base font-bold text-ink"
-                  value={cat.name}
-                  placeholder="Name"
-                  aria-label="Category name"
-                  onChange={(e) => update(cat.id, { name: e.target.value })}
-                />
-                <ShareRing share={share} ring={tone.ring} track={tone.ringTrack} />
-              </div>
-
-              <p className="relative mt-2 sm:mt-3 font-mono text-xl sm:text-2xl font-bold tabular-nums tracking-tight text-ink">
-                {formatKes(kes)}
-              </p>
-
-              <div
-                className="relative mt-2.5 sm:mt-3 flex items-center gap-1 p-0.5 sm:p-1"
-                style={{ backgroundColor: tone.pill, borderRadius: '999px' }}
-              >
-                {(['fixed', 'percent'] as CategoryType[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setType(cat.id, t)}
-                    disabled={
-                      locked &&
-                      categoryAmount({ ...cat, type: t }, salary) >
-                        categoryAmount(cat, salary)
-                    }
-                    className={`flex-1 px-1.5 sm:px-2 py-1 sm:py-1.5 text-[10px] sm:text-[11px] font-semibold transition-colors
-                      disabled:opacity-40 disabled:pointer-events-none
-                      ${cat.type === t ? 'text-white shadow-sm' : 'text-ink-soft hover:text-ink'}`}
-                    style={{
-                      borderRadius: '999px',
-                      ...(cat.type === t ? { backgroundColor: tone.active } : {}),
-                    }}
+                <div className="min-w-0 flex-1">
+                  <label
+                    htmlFor={`category-name-${cat.id}`}
+                    className="mb-1 block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint"
                   >
-                    {t === 'fixed' ? 'Fixed' : '% salary'}
-                  </button>
-                ))}
+                    Name:
+                  </label>
+                  <input
+                    id={`category-name-${cat.id}`}
+                    type="text"
+                    className="field py-2 font-display text-base sm:text-sm font-bold !bg-white/80"
+                    style={{ borderRadius: '0.9rem' }}
+                    value={cat.name}
+                    placeholder="Enter category name"
+                    aria-label="Category name"
+                    onChange={(e) => update(cat.id, { name: e.target.value })}
+                  />
+                </div>
+                <ShareRing share={share} ring={tone.ring} track={tone.ringTrack} />
               </div>
 
               <div className="relative mt-2.5 sm:mt-3 flex items-center gap-1.5 sm:gap-2">
                 <div className="relative flex-1">
+                  <label
+                    htmlFor={`category-value-${cat.id}`}
+                    className="mb-1 block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint"
+                  >
+                    Amount:
+                  </label>
                   <input
+                    id={`category-value-${cat.id}`}
                     type="number"
                     min={0}
-                    max={cat.type === 'percent' ? Math.min(100, maxVal) : maxVal}
-                    step={cat.type === 'percent' ? 1 : 50}
+                    max={maxVal}
+                    step={50}
                     className="field py-2 pr-9 sm:pr-10 font-mono text-base sm:text-sm !bg-white/80"
                     style={{ borderRadius: '0.9rem' }}
                     value={cat.value || ''}
-                    aria-label={cat.type === 'percent' ? 'Percent of salary' : 'Amount'}
+                    placeholder="Enter amount"
+                    aria-label="Amount"
                     onChange={(e) => {
                       const raw = Number(e.target.value) || 0
                       update(cat.id, { value: raw })
                     }}
                   />
                   <span
-                    className="pointer-events-none absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2
+                    className="pointer-events-none absolute right-2.5 sm:right-3 top-[calc(50%+0.5rem)] -translate-y-1/2
                       font-mono text-[10px] font-semibold text-ink-faint"
                   >
-                    {cat.type === 'percent' ? '%' : 'KES'}
+                    KES
                   </span>
                 </div>
                 <button
                   type="button"
-                  className="icon-btn hover:!text-danger hover:!bg-danger-soft"
+                  className="icon-btn mt-5 hover:!text-danger hover:!bg-danger-soft"
                   aria-label={`Remove ${cat.name || 'category'}`}
                   onClick={() => remove(cat.id)}
                 >
@@ -315,7 +291,7 @@ export function CategoryList({
 
               {!locked && budgetCeiling > 0 && (
                 <p className="relative mt-1.5 sm:mt-2 font-mono text-[9px] sm:text-[10px] text-ink-faint">
-                  Max {cat.type === 'percent' ? `${maxVal}%` : formatKes(maxVal)}
+                  Max {formatKes(maxVal)}
                 </p>
               )}
             </motion.article>

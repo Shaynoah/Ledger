@@ -4,16 +4,15 @@ Personal monthly budget planner styled as a passbook/ledger. React + Vite + Type
 
 ## Run
 
-**Backend** (venv lives at project root):
+**Backend** (from project root):
 
 ```bash
 .\venv\Scripts\activate
-pip install -r backend\requirements.txt
-cd backend
-uvicorn main:app --reload --port 8000
+pip install -r requirements.txt
+python app.py
 ```
 
-**Frontend** (from `frontend/`):
+**Frontend** (from project root):
 
 ```bash
 npm install

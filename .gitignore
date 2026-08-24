@@ -2,11 +2,11 @@
 venv/
 __pycache__/
 *.pyc
-backend/data/
+data/
 
 # Node
-frontend/node_modules/
-frontend/dist/
+node_modules/
+dist/
 
 # OS / IDE
 .DS_Store

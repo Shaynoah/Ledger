@@ -36,8 +36,7 @@ export function ExtraIncomeCard({ items, onChange }: ExtraIncomeCardProps) {
 
   return (
     <motion.div
-      className="glass-card p-3 sm:p-6 h-full flex flex-col"
-      style={{ borderRadius: '1.35rem' }}
+      className="glass-card hero-card p-3 sm:p-6 sm:h-full flex flex-col"
       transition={{ type: 'spring', stiffness: 320, damping: 24 }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -63,7 +62,7 @@ export function ExtraIncomeCard({ items, onChange }: ExtraIncomeCardProps) {
         Separate from salary — never used by budget lines.
       </p>
 
-      <div className="mt-3 sm:mt-4 min-h-[3.5rem] max-h-[8.5rem] sm:max-h-[11.5rem] overflow-y-auto overscroll-contain space-y-1.5 sm:space-y-2 pr-0.5">
+      <div className="mt-3 sm:mt-4 min-h-[3.5rem] max-h-[8.5rem] sm:max-h-[11.5rem] overflow-y-auto smooth-scroll space-y-1.5 sm:space-y-2 pr-0.5">
         {items.length === 0 ? (
           <button
             type="button"

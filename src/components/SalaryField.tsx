@@ -8,7 +8,6 @@ interface SalaryFieldProps {
   onChange: (value: number) => void
 }
 
-const PRESETS = [50_000, 80_000, 100_000, 150_000, 200_000]
 const STEP = 1_000
 
 function digitsOnly(raw: string): string {
@@ -78,8 +77,7 @@ export function SalaryField({ salary, onChange }: SalaryFieldProps) {
 
   return (
     <motion.div
-      className="glass-card p-3 sm:p-6 h-full"
-      style={{ borderRadius: '1.35rem' }}
+      className="glass-card hero-card p-3 sm:p-6 sm:h-full"
       transition={{ type: 'spring', stiffness: 320, damping: 24 }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -115,11 +113,11 @@ export function SalaryField({ salary, onChange }: SalaryFieldProps) {
               className="group w-full text-left rounded-soft focus-visible:outline focus-visible:outline-2
                 focus-visible:outline-offset-2 focus-visible:outline-nude-500"
             >
-              <p className="font-display text-xl sm:text-4xl font-bold tracking-tight text-ink
+              <p className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-ink
                 group-hover:text-nude-700 transition-colors">
                 {salary > 0 ? formatKes(salary) : 'Set salary'}
               </p>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-ink-soft leading-snug">
+              <p className="mt-1 sm:mt-2 text-xs sm:text-sm text-ink-soft leading-snug">
                 {salary > 0
                   ? 'Tap to update baseline.'
                   : 'Add monthly pay to start.'}
@@ -133,16 +131,16 @@ export function SalaryField({ salary, onChange }: SalaryFieldProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
-            className="mt-2.5 sm:mt-4 space-y-3 sm:space-y-4"
+            className="mt-2.5 sm:mt-4 space-y-2.5 sm:space-y-4"
           >
             <label htmlFor={inputId} className="block text-xs sm:text-sm font-medium text-ink-soft">
               Monthly amount (KES)
             </label>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="icon-btn !size-9 sm:!size-11 shrink-0 border border-nude-200 bg-nude-50"
+                className="icon-btn !size-10 sm:!size-11 shrink-0 border border-nude-200 bg-nude-50"
                 aria-label={`Decrease by ${STEP.toLocaleString()}`}
                 onClick={() => nudge(-STEP)}
               >
@@ -150,7 +148,7 @@ export function SalaryField({ salary, onChange }: SalaryFieldProps) {
               </button>
 
               <div className="relative flex-1 min-w-0">
-                <span className="pointer-events-none absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2
                   font-mono text-[10px] sm:text-xs font-semibold text-ink-faint">
                   KES
                 </span>
@@ -173,7 +171,7 @@ export function SalaryField({ salary, onChange }: SalaryFieldProps) {
                       cancel()
                     }
                   }}
-                  className="field py-2.5 sm:py-3 pl-10 sm:pl-12 pr-2 text-center font-display text-lg sm:text-2xl font-bold
+                  className="field py-2.5 sm:py-3 pl-11 sm:pl-12 pr-3 text-center font-display text-xl sm:text-2xl font-bold
                     tabular-nums tracking-tight"
                   aria-describedby={`${inputId}-hint`}
                 />
@@ -181,7 +179,7 @@ export function SalaryField({ salary, onChange }: SalaryFieldProps) {
 
               <button
                 type="button"
-                className="icon-btn !size-9 sm:!size-11 shrink-0 border border-nude-200 bg-nude-50"
+                className="icon-btn !size-10 sm:!size-11 shrink-0 border border-nude-200 bg-nude-50"
                 aria-label={`Increase by ${STEP.toLocaleString()}`}
                 onClick={() => nudge(STEP)}
               >
@@ -193,31 +191,13 @@ export function SalaryField({ salary, onChange }: SalaryFieldProps) {
               Enter to save, Esc to cancel.
             </p>
 
-            <div className="flex flex-wrap gap-1.5 sm:gap-2">
-              {PRESETS.map((amount) => (
-                <button
-                  key={amount}
-                  type="button"
-                  onClick={() => setDraft(formatGrouped(amount))}
-                  className={`rounded-pill border px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs font-semibold transition-colors
-                    ${
-                      parseGrouped(draft) === amount
-                        ? 'border-nude-600 bg-nude-600 text-white'
-                        : 'border-nude-200 bg-white text-nude-700 hover:bg-nude-50'
-                    }`}
-                >
-                  {formatKes(amount)}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-0.5 sm:pt-1">
-              <button type="button" onClick={() => save()} className="btn-primary">
+            <div className="flex gap-2 pt-0.5">
+              <button type="button" onClick={() => save()} className="btn-primary flex-1 sm:flex-none">
                 <Check size={14} />
                 Save
               </button>
               {salary > 0 && (
-                <button type="button" onClick={cancel} className="btn-soft">
+                <button type="button" onClick={cancel} className="btn-soft flex-1 sm:flex-none">
                   <X size={14} />
                   Cancel
                 </button>

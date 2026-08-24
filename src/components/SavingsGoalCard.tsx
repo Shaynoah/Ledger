@@ -36,8 +36,7 @@ export function SavingsGoalCard({ month, onChange }: SavingsGoalCardProps) {
 
   return (
     <motion.div
-      className="glass-card p-3 sm:p-6 h-full flex flex-col"
-      style={{ borderRadius: '1.35rem' }}
+      className="glass-card hero-card p-3 sm:p-6 sm:h-full flex flex-col"
       transition={{ type: 'spring', stiffness: 320, damping: 24 }}
     >
       <div className="flex items-center gap-1.5 sm:gap-2 text-nude-600">
@@ -50,10 +49,10 @@ export function SavingsGoalCard({ month, onChange }: SavingsGoalCardProps) {
         </p>
       </div>
 
-      <p className="mt-2.5 sm:mt-4 font-display text-xl sm:text-4xl font-bold tracking-tight text-ink tabular-nums">
+      <p className="mt-2.5 sm:mt-4 font-display text-2xl sm:text-4xl font-bold tracking-tight text-ink tabular-nums">
         {formatKes(reserved)}
       </p>
-      <p className="mt-1 text-[11px] sm:text-sm text-ink-soft leading-snug">
+      <p className="mt-1 text-xs sm:text-sm text-ink-soft leading-snug">
         {salary > 0
           ? `${formatKes(available)} left to budget`
           : 'Set salary, then ring-fence a goal.'}
@@ -68,7 +67,7 @@ export function SavingsGoalCard({ month, onChange }: SavingsGoalCardProps) {
             key={t}
             type="button"
             onClick={() => setType(t)}
-            className={`flex-1 px-1.5 sm:px-2 py-1 sm:py-1.5 text-[10px] sm:text-[11px] font-semibold transition-colors
+            className={`flex-1 px-2 py-1.5 sm:px-2 sm:py-1.5 text-[11px] font-semibold transition-colors
               ${goal.type === t ? 'bg-nude-700 text-white shadow-sm' : 'text-ink-soft hover:text-ink'}`}
             style={{ borderRadius: '999px' }}
           >
@@ -77,7 +76,7 @@ export function SavingsGoalCard({ month, onChange }: SavingsGoalCardProps) {
         ))}
       </div>
 
-      <div className="relative mt-2 sm:mt-3">
+      <div className="relative mt-2.5 sm:mt-3">
         <input
           type="number"
           min={0}
@@ -85,14 +84,14 @@ export function SavingsGoalCard({ month, onChange }: SavingsGoalCardProps) {
           step={goal.type === 'percent' ? 1 : 500}
           inputMode="numeric"
           disabled={salary <= 0}
-          className="field !py-2 sm:!py-2.5 pr-10 sm:pr-12 font-mono text-base sm:text-sm disabled:opacity-50"
+          className="field !py-2.5 sm:!py-2.5 pr-12 font-mono text-base sm:text-sm disabled:opacity-50"
           value={goal.value || ''}
           placeholder="0"
           aria-label={goal.type === 'percent' ? 'Percent of salary to save' : 'Savings amount'}
           onChange={(e) => setValue(Number(e.target.value) || 0)}
         />
         <span
-          className="pointer-events-none absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2
             font-mono text-[10px] font-semibold text-ink-faint"
         >
           {goal.type === 'percent' ? '%' : 'KES'}

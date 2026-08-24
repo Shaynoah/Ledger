@@ -68,10 +68,9 @@ export function BalanceStrip({ month }: BalanceStripProps) {
     <motion.section
       aria-live="polite"
       aria-label="Running balance"
-      className="relative overflow-hidden p-3 sm:p-6 text-white h-full flex flex-col"
+      className="hero-card relative overflow-hidden p-3.5 sm:p-6 text-white sm:h-full flex flex-col"
       style={{
         backgroundImage: tone[state],
-        borderRadius: '1.35rem',
         boxShadow:
           '0 18px 40px -18px rgba(74, 50, 82, 0.36), 0 6px 14px -8px rgba(74, 50, 82, 0.16)',
       }}
@@ -107,9 +106,9 @@ export function BalanceStrip({ month }: BalanceStripProps) {
       </p>
 
       <div
-        className="relative mt-3 sm:mt-5 grid grid-cols-2 gap-1 sm:gap-1.5 p-1.5 sm:p-2 flex-1 content-start"
+        className="relative mt-3 sm:mt-5 grid grid-cols-3 sm:grid-cols-2 gap-1 sm:gap-1.5 p-1.5 sm:p-2 sm:flex-1 content-start"
         style={{
-          borderRadius: '1rem',
+          borderRadius: '1.35rem 1.6rem 1.45rem 1.7rem',
           background: 'rgba(255,255,255,0.14)',
           backdropFilter: 'blur(10px)',
           border: '1px solid rgba(255,255,255,0.18)',

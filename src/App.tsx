@@ -95,7 +95,7 @@ export default function App() {
           </div>
         ) : (
           <>
-            <div className="mt-4 sm:mt-8 grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4 xl:items-stretch">
+            <div className="mt-4 sm:mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 sm:items-start xl:grid-cols-4 xl:items-stretch">
               <SalaryField
                 salary={month.salary}
                 onChange={(salary) => updateMonth((m) => ({ ...m, salary }))}
@@ -115,7 +115,7 @@ export default function App() {
               />
             </div>
 
-            <div className="mt-5 sm:mt-8 sticky top-2 sm:top-3 z-20">
+            <div className="mt-5 sm:mt-8 sticky top-2 sm:top-3 z-20 will-change-transform">
               <FolderTabs
                 active={tab}
                 onChange={setTab}
