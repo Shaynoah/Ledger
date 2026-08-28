@@ -44,11 +44,22 @@ function sessionUser(session: Session | null): AuthUser | null {
   return session?.user ? toAuthUser(session.user) : null
 }
 
+function recoveryRedirectUrl() {
+  return `${window.location.origin}/`
+}
+
+function clearAuthHash() {
+  if (window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+}
+
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [authBusy, setAuthBusy] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
+  const [recoveryMode, setRecoveryMode] = useState(false)
   const [tab, setTab] = useState<TabId>('allocations')
   const [snapshotOpen, setSnapshotOpen] = useState(false)
   const reduce = useReducedMotion()
@@ -62,10 +73,14 @@ export default function App() {
     loading,
     error,
     saving,
-  } = useLedger(!!user)
+  } = useLedger(!!user && !recoveryMode)
 
   useEffect(() => {
     let active = true
+
+    if (window.location.hash.includes('type=recovery')) {
+      setRecoveryMode(true)
+    }
 
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return
@@ -75,7 +90,10 @@ export default function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true)
+      }
       setUser(sessionUser(session))
       setAuthReady(true)
     })
@@ -90,7 +108,43 @@ export default function App() {
     setAuthBusy(true)
     setAuthError(null)
     try {
-      if (!creds.email || !creds.password) {
+      const email = creds.email.trim().toLowerCase()
+
+      if (mode === 'forgot') {
+        if (!email) {
+          setAuthError('Enter the email for your account.')
+          return 'error'
+        }
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: recoveryRedirectUrl(),
+        })
+        if (resetError) {
+          setAuthError(resetError.message)
+          return 'error'
+        }
+        return 'reset-sent'
+      }
+
+      if (mode === 'reset') {
+        if (creds.password.length < 6) {
+          setAuthError('Password must be at least 6 characters.')
+          return 'error'
+        }
+        const { error: updateError } = await supabase.auth.updateUser({
+          password: creds.password,
+        })
+        if (updateError) {
+          setAuthError(updateError.message)
+          return 'error'
+        }
+        clearAuthHash()
+        setRecoveryMode(false)
+        const { data } = await supabase.auth.getUser()
+        if (data.user) setUser(toAuthUser(data.user))
+        return 'password-updated'
+      }
+
+      if (!email || !creds.password) {
         setAuthError('Email and password are required.')
         return 'error'
       }
@@ -98,8 +152,6 @@ export default function App() {
         setAuthError('Password must be at least 6 characters.')
         return 'error'
       }
-
-      const email = creds.email.trim().toLowerCase()
 
       if (mode === 'signup') {
         if (!creds.name?.trim()) {
@@ -153,6 +205,7 @@ export default function App() {
 
   async function signOut() {
     setAuthError(null)
+    setRecoveryMode(false)
     await supabase.auth.signOut()
     setUser(null)
   }
@@ -162,6 +215,18 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center text-sm text-ink-soft">
         Loading…
       </div>
+    )
+  }
+
+  if (recoveryMode) {
+    return (
+      <AuthScreen
+        key="reset"
+        initialMode="reset"
+        onSubmit={handleAuth}
+        busy={authBusy}
+        error={authError}
+      />
     )
   }
 
