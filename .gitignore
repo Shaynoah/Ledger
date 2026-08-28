@@ -8,6 +8,11 @@ data/
 node_modules/
 dist/
 
+# Env / secrets
+.env
+.env.local
+.env.*.local
+
 # OS / IDE
 .DS_Store
 Thumbs.db

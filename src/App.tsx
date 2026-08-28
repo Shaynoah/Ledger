@@ -1,6 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import type { Session, User } from '@supabase/supabase-js'
 import { Sparkles } from 'lucide-react'
+import {
+  AuthScreen,
+  type AuthCredentials,
+  type AuthMode,
+  type AuthResult,
+} from './components/AuthScreen'
+import { AccountMenu } from './components/AccountMenu'
 import { BalanceStrip } from './components/BalanceStrip'
 import { CategoryList } from './components/CategoryList'
 import { ExtraIncomeCard } from './components/ExtraIncomeCard'
@@ -11,9 +19,40 @@ import { SavingsGoalCard } from './components/SavingsGoalCard'
 import { SnapshotButton } from './components/SnapshotButton'
 import { TaskList } from './components/TaskList'
 import { useLedger } from './hooks/useLedger'
+import { supabase } from './lib/supabase'
 import { availableToBudget, formatMonthLabel } from './types'
 
+interface AuthUser {
+  id: string
+  email: string
+  name?: string
+}
+
+function toAuthUser(user: User): AuthUser {
+  const metaName =
+    typeof user.user_metadata?.name === 'string'
+      ? user.user_metadata.name.trim()
+      : undefined
+  return {
+    id: user.id,
+    email: user.email ?? '',
+    name: metaName || undefined,
+  }
+}
+
+function sessionUser(session: Session | null): AuthUser | null {
+  return session?.user ? toAuthUser(session.user) : null
+}
+
 export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [authBusy, setAuthBusy] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [tab, setTab] = useState<TabId>('allocations')
+  const [snapshotOpen, setSnapshotOpen] = useState(false)
+  const reduce = useReducedMotion()
+
   const {
     monthKey,
     setMonthKey,
@@ -23,17 +62,126 @@ export default function App() {
     loading,
     error,
     saving,
-  } = useLedger()
-  const [tab, setTab] = useState<TabId>('allocations')
-  const [snapshotOpen, setSnapshotOpen] = useState(false)
-  const reduce = useReducedMotion()
+  } = useLedger(!!user)
+
+  useEffect(() => {
+    let active = true
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return
+      setUser(sessionUser(data.session))
+      setAuthReady(true)
+    })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(sessionUser(session))
+      setAuthReady(true)
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  async function handleAuth(mode: AuthMode, creds: AuthCredentials): Promise<AuthResult> {
+    setAuthBusy(true)
+    setAuthError(null)
+    try {
+      if (!creds.email || !creds.password) {
+        setAuthError('Email and password are required.')
+        return 'error'
+      }
+      if (creds.password.length < 6) {
+        setAuthError('Password must be at least 6 characters.')
+        return 'error'
+      }
+
+      const email = creds.email.trim().toLowerCase()
+
+      if (mode === 'signup') {
+        if (!creds.name?.trim()) {
+          setAuthError('Please enter your name.')
+          return 'error'
+        }
+
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
+          password: creds.password,
+          options: {
+            data: { name: creds.name.trim() },
+          },
+        })
+
+        if (signUpError) {
+          setAuthError(signUpError.message)
+          return 'error'
+        }
+
+        // Email confirmation may be on — no session until they confirm / log in.
+        if (!data.session) {
+          return 'signed-up'
+        }
+
+        setUser(toAuthUser(data.user!))
+        return 'session'
+      }
+
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password: creds.password,
+      })
+
+      if (signInError) {
+        setAuthError(signInError.message)
+        return 'error'
+      }
+
+      if (!data.user) {
+        setAuthError('Could not start a session.')
+        return 'error'
+      }
+
+      setUser(toAuthUser(data.user))
+      return 'session'
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  async function signOut() {
+    setAuthError(null)
+    await supabase.auth.signOut()
+    setUser(null)
+  }
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-ink-soft">
+        Loading…
+      </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <AuthScreen
+        onSubmit={handleAuth}
+        busy={authBusy}
+        error={authError}
+      />
+    )
+  }
 
   const done = month.tasks.filter((t) => t.done).length
   const total = month.tasks.length
   const budgetCeiling = availableToBudget(month)
+  const displayName = user.name || user.email.split('@')[0]
 
   return (
-    <div className="min-h-screen px-3 py-4 sm:px-6 sm:py-10">
+    <div className="min-h-screen px-3 py-4 pb-24 sm:px-6 sm:py-10 sm:pb-28">
       <motion.div
         className="mx-auto max-w-app"
         initial={reduce ? false : { opacity: 0, y: 18 }}
@@ -83,8 +231,8 @@ export default function App() {
 
         {error && (
           <p className="mt-3 sm:mt-4 rounded-soft bg-danger-soft px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-danger" role="alert">
-            {error.includes('Failed to fetch')
-              ? 'Backend unreachable — start the Python API on :8000.'
+            {error.includes('Could not find the table') || error.includes('schema cache')
+              ? 'Database not ready — run supabase/schema.sql in the Supabase SQL Editor.'
               : error}
           </p>
         )}
@@ -154,6 +302,14 @@ export default function App() {
           </>
         )}
       </motion.div>
+
+      <div className="fixed bottom-4 left-3 z-40 sm:bottom-6 sm:left-6">
+        <AccountMenu
+          name={displayName}
+          email={user.email}
+          onSignOut={signOut}
+        />
+      </div>
     </div>
   )
 }

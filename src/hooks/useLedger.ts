@@ -7,7 +7,7 @@ import {
   type MonthData,
 } from '../types'
 
-export function useLedger() {
+export function useLedger(enabled = true) {
   const [monthKey, setMonthKey] = useState(currentMonthKey)
   const [month, setMonth] = useState<MonthData>(emptyMonth())
   const [monthIndex, setMonthIndex] = useState<string[]>([])
@@ -19,15 +19,25 @@ export function useLedger() {
   const requestId = useRef(0)
 
   const refreshIndex = useCallback(async () => {
+    if (!enabled) return
     try {
       const months = await fetchMonthIndex()
       setMonthIndex(months)
     } catch {
       /* index refresh is best-effort */
     }
-  }, [])
+  }, [enabled])
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      setMonth(emptyMonth())
+      setMonthIndex([])
+      setError(null)
+      hydrated.current = false
+      return
+    }
+
     const id = ++requestId.current
     hydrated.current = false
     setLoading(true)
@@ -48,10 +58,10 @@ export function useLedger() {
         setLoading(false)
         hydrated.current = true
       })
-  }, [monthKey, refreshIndex])
+  }, [monthKey, refreshIndex, enabled])
 
   useEffect(() => {
-    if (!hydrated.current || loading) return
+    if (!enabled || !hydrated.current || loading) return
 
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
@@ -65,7 +75,7 @@ export function useLedger() {
     return () => {
       if (timer.current) clearTimeout(timer.current)
     }
-  }, [month, monthKey, loading, refreshIndex])
+  }, [month, monthKey, loading, refreshIndex, enabled])
 
   const updateMonth = useCallback((updater: (prev: MonthData) => MonthData) => {
     setMonth((prev) => updater(prev))
