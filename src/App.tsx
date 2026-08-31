@@ -19,6 +19,7 @@ import { SavingsGoalCard } from './components/SavingsGoalCard'
 import { SnapshotButton } from './components/SnapshotButton'
 import { TaskList } from './components/TaskList'
 import { useLedger } from './hooks/useLedger'
+import { readAuthCallback } from './lib/authCallback'
 import { supabase } from './lib/supabase'
 import { availableToBudget, formatMonthLabel } from './types'
 
@@ -60,11 +61,13 @@ function clearAuthHash() {
 }
 
 export default function App() {
+  const initialCallback = readAuthCallback()
   const [user, setUser] = useState<AuthUser | null>(null)
-  const [authReady, setAuthReady] = useState(false)
+  const [authReady, setAuthReady] = useState(!initialCallback.pending)
+  const [authPending, setAuthPending] = useState(initialCallback.pending)
   const [authBusy, setAuthBusy] = useState(false)
-  const [authError, setAuthError] = useState<string | null>(null)
-  const [recoveryMode, setRecoveryMode] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(initialCallback.error)
+  const [recoveryMode, setRecoveryMode] = useState(initialCallback.recovery)
   const [tab, setTab] = useState<TabId>('allocations')
   const [snapshotOpen, setSnapshotOpen] = useState(false)
   const reduce = useReducedMotion()
@@ -82,29 +85,35 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+    const startedPending = initialCallback.pending
 
-    if (window.location.hash.includes('type=recovery')) {
-      setRecoveryMode(true)
-    }
-
-    supabase.auth.getSession().then(({ data }) => {
+    const timeout = window.setTimeout(() => {
       if (!active) return
-      setUser(sessionUser(data.session))
       setAuthReady(true)
-    })
+      setAuthPending(false)
+      setAuthError((prev) =>
+        prev ??
+        (startedPending
+          ? 'This reset link expired or could not be verified. Request a new one.'
+          : null),
+      )
+    }, 8000)
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return
       if (event === 'PASSWORD_RECOVERY') {
         setRecoveryMode(true)
       }
       setUser(sessionUser(session))
       setAuthReady(true)
+      setAuthPending(false)
     })
 
     return () => {
       active = false
+      window.clearTimeout(timeout)
       subscription.unsubscribe()
     }
   }, [])
@@ -133,6 +142,11 @@ export default function App() {
       if (mode === 'reset') {
         if (creds.password.length < 6) {
           setAuthError('Password must be at least 6 characters.')
+          return 'error'
+        }
+        const { data: sessionData } = await supabase.auth.getSession()
+        if (!sessionData.session) {
+          setAuthError('Reset link expired. Request a new one from Forgot password.')
           return 'error'
         }
         const { error: updateError } = await supabase.auth.updateUser({
@@ -213,6 +227,15 @@ export default function App() {
     setRecoveryMode(false)
     await supabase.auth.signOut()
     setUser(null)
+  }
+
+  if (authPending && !authReady) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-2 px-4 text-center text-sm text-ink-soft">
+        <p>{recoveryMode ? 'Opening password reset…' : 'Verifying your link…'}</p>
+        <p className="text-xs text-ink-faint">This may take a few seconds.</p>
+      </div>
+    )
   }
 
   if (!authReady) {
