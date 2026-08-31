@@ -45,7 +45,12 @@ function sessionUser(session: Session | null): AuthUser | null {
 }
 
 function recoveryRedirectUrl() {
-  return `${window.location.origin}/`
+  const configured = String(import.meta.env.VITE_APP_URL ?? '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\/$/, '')
+  const origin = configured || window.location.origin
+  return `${origin}/`
 }
 
 function clearAuthHash() {
